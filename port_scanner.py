@@ -1,29 +1,34 @@
 import socket
+import threading
 
-def port_scan(target):
-    print("=" * 40)
-    print(f"Taranan hedef: {target}")
-    print("=" * 40)
+target = input("Hedef IP gir: ")
+print(target, "taranıyor...\n")
 
-    open_ports = []
+acik_portlar = []
 
-    for port in range(1, 1025):
-        s = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
-        s.settimeout(0.3)
-        result = s.connect_ex((target, port))
+def port_tara(port):
+    s = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+    s.settimeout(0.5)
 
-        if result == 0:
-            open_ports.append(port)
-            print(f"[+] Port {port} açık")
-        s.close()
+    result = s.connect_ex((target, port))
 
-    print("\nTarama tamamlandı!")
-    if open_ports:
-        print(f"Açık portlar: {open_ports}")
-    else:
-        print("Hiç açık port bulunamadı.")
+    if result == 0:
+        print("Açık port:", port)
+        acik_portlar.append(port)
 
-# Kullanıcıdan hedef IP al ve fonksiyonu çalıştır
-if __name__ == "__main__":
-    target_ip = input("Hedef IP gir: ")
-    port_scan(target_ip)
+    s.close()
+
+# Thread listesi
+threads = []
+
+for port in range(1, 1025):
+    t = threading.Thread(target=port_tara, args=(port,))
+    threads.append(t)
+    t.start()
+
+# Tüm threadlerin bitmesini bekle
+for t in threads:
+    t.join()
+
+print("\nToplam açık port:", len(acik_portlar))
+print("Açık portlar:", acik_portlar)
